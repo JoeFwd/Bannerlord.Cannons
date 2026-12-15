@@ -75,6 +75,7 @@ namespace Bannerlord.Cannons.BattleMechanics.Artillery
         private IAmmoLoadHandler _ammoLoadHandler = null!;
         private IAIFormationManager _aiFormationManager = null!;
         private IPostReloadReadinessPolicy _postReloadReadinessPolicy = null!;
+        private readonly CrewWalkerSeating _crewWalkerSeating = new();
         private float _verticalOffsetAngle;
         private MatrixFrame _barrelInitialLocalFrame;
         private Agent? _lastLoaderAgent;
@@ -270,6 +271,10 @@ namespace Bannerlord.Cannons.BattleMechanics.Artillery
         protected override void OnTick(float dt)
         {
             base.OnTick(dt);
+            if (!GameNetwork.IsClientOrReplay)
+            {
+                _crewWalkerSeating.Tick(this);
+            }
             ForceAmmoPointUsage();
             HandleAmmoPickup();
             HandleAmmoLoad();
