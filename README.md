@@ -155,6 +155,18 @@ The visualiser reads its values from the parent spawner through `ICannonTrajecto
 
 The generated preview holder is marked `DontSaveToScene`; it is a scene-editor aid, not a mission object.
 
+### 4. Cannon effects on another siege weapon
+
+A gun built on a ranged siege weapon script that is not an `ArtilleryRangedSiegeWeapon` (a native `Ballista`, or a DLC script such as the War Sails `ShipBallista`) still fires with that script's own sound and no smoke. Add the `CannonFireEffects` script to the same entity, next to the weapon's script, to make it fire like a cannon:
+
+| Field | Default | Description |
+|---|---|---|
+| `FireSoundID` | `"mortar_shot_1"` | Primary fire sound event ID. Replaces the weapon's own fire sound |
+| `FireSoundID2` | `"mortar_shot_2"` | Secondary fire sound event ID. Each shot plays one of the two at random |
+| `CannonShotExplosionEffect` | — | Particle effect burst at the child entity tagged `projectile` on each shot |
+
+The script only needs a `RangedSiegeWeapon` on its entity, so this module takes no dependency on the DLC that owns the weapon script.
+
 ---
 
 ## Configurable fields reference
