@@ -264,5 +264,45 @@ namespace Bannerlord.Cannons.Tests.Domain
             Assert.Empty(result);
             Assert.Single(loggerFactory.Logger.WarnMessages);
         }
+
+        [Fact]
+        public void GetValidCannons_MissionShotEffectsWithFireSounds_ReturnsCannon()
+        {
+            var loggerFactory = new FakeLoggerFactory();
+            var useCase = new ValidateCannonsUseCase(loggerFactory);
+            var cannon = ValidCannon() with { MissionShotEffects = new ShotEffects(new[] { "cannon_shot_1", "cannon_shot_2" }, "") };
+
+            var result = useCase.GetValidCannons(new[] { cannon }).ToList();
+
+            Assert.Single(result);
+            Assert.Empty(loggerFactory.Logger.WarnMessages);
+        }
+
+        [Fact]
+        public void GetValidCannons_MissionShotEffectsWithoutFireSound_FiltersOutAndLogs()
+        {
+            var loggerFactory = new FakeLoggerFactory();
+            var useCase = new ValidateCannonsUseCase(loggerFactory);
+            var cannon = ValidCannon() with { MissionShotEffects = new ShotEffects(new string[0], "psys_cannon_shot") };
+
+            var result = useCase.GetValidCannons(new[] { cannon }).ToList();
+
+            Assert.Empty(result);
+            Assert.Equal(
+                "Cannon 'cannon_a' is invalid: MissionShotEffects needs at least one FireSoundId, and none may be empty. Cannon will be skipped.",
+                loggerFactory.Logger.WarnMessages[0]);
+        }
+
+        [Fact]
+        public void GetValidCannons_MissionShotEffectsWithEmptyFireSound_FiltersOut()
+        {
+            var loggerFactory = new FakeLoggerFactory();
+            var useCase = new ValidateCannonsUseCase(loggerFactory);
+            var cannon = ValidCannon() with { MissionShotEffects = new ShotEffects(new[] { "cannon_shot_1", " " }, "") };
+
+            var result = useCase.GetValidCannons(new[] { cannon }).ToList();
+
+            Assert.Empty(result);
+        }
     }
 }

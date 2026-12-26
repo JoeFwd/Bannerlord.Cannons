@@ -44,6 +44,55 @@ public class XmlCannonConfigurationReaderTests : IDisposable
     }
 
     [Fact]
+    public void LoadCannons_WithoutMissionShotEffects_LeavesThemUnset()
+    {
+        File.WriteAllText(_testXmlPath, CreateValidCannonXml());
+
+        var reader = new XmlCannonConfigurationReader(_loggerFactory, new FakeCannonConfigurationPathProvider(_testXmlPath));
+
+        Assert.Null(reader.LoadCannons().Single().MissionShotEffects);
+    }
+
+    [Fact]
+    public void LoadCannons_WithMissionShotEffects_ReadsFireSoundsAndMuzzleEffect()
+    {
+        var xml = CreateValidCannonXml().Replace(
+            "  </Cannon>",
+            "    <MissionShotEffects>\n" +
+            "      <FireSoundId>cannon_shot_1</FireSoundId>\n" +
+            "      <FireSoundId>cannon_shot_2</FireSoundId>\n" +
+            "      <MuzzleEffectName>psys_cannon_shot</MuzzleEffectName>\n" +
+            "    </MissionShotEffects>\n" +
+            "  </Cannon>");
+        File.WriteAllText(_testXmlPath, xml);
+
+        var reader = new XmlCannonConfigurationReader(_loggerFactory, new FakeCannonConfigurationPathProvider(_testXmlPath));
+        var shotEffects = reader.LoadCannons().Single().MissionShotEffects;
+
+        Assert.NotNull(shotEffects);
+        Assert.Equal(new[] { "cannon_shot_1", "cannon_shot_2" }, shotEffects!.FireSoundIds);
+        Assert.Equal("psys_cannon_shot", shotEffects.MuzzleEffectName);
+    }
+
+    [Fact]
+    public void LoadCannons_WithMissionShotEffectsWithoutMuzzleEffect_ReadsEmptyEffectName()
+    {
+        var xml = CreateValidCannonXml().Replace(
+            "  </Cannon>",
+            "    <MissionShotEffects>\n" +
+            "      <FireSoundId>cannon_shot_1</FireSoundId>\n" +
+            "    </MissionShotEffects>\n" +
+            "  </Cannon>");
+        File.WriteAllText(_testXmlPath, xml);
+
+        var reader = new XmlCannonConfigurationReader(_loggerFactory, new FakeCannonConfigurationPathProvider(_testXmlPath));
+        var shotEffects = reader.LoadCannons().Single().MissionShotEffects;
+
+        Assert.Equal(new[] { "cannon_shot_1" }, shotEffects!.FireSoundIds);
+        Assert.Equal(string.Empty, shotEffects.MuzzleEffectName);
+    }
+
+    [Fact]
     public void LoadCannons_WithoutCampaignMapFireSoundId_ReturnsNoCannons()
     {
         var xml = CreateValidCannonXml()

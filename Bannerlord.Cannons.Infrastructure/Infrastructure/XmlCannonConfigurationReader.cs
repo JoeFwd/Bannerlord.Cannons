@@ -161,7 +161,22 @@ namespace Bannerlord.Cannons.Infrastructure
                 boneIndex,
                 isDefensiveSiegeWeapon,
                 isAttackerSiegeWeapon
-            );
+            )
+            {
+                MissionShotEffects = CreateShotEffects(element.Element("MissionShotEffects"))
+            };
+        }
+
+        private static ShotEffects? CreateShotEffects(XElement? element)
+        {
+            if (element == null)
+            {
+                return null;
+            }
+
+            var fireSoundIds = element.Elements("FireSoundId").Select(fireSoundId => fireSoundId.Value).ToList();
+
+            return new ShotEffects(fireSoundIds, element.Element("MuzzleEffectName")?.Value ?? string.Empty);
         }
     }
 }

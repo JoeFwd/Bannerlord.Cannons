@@ -67,13 +67,18 @@ Client modules register cannons by shipping a `ModuleData/CustomXml/cannons.xml`
     <CampaignMapProjectileBoneIndex>0</CampaignMapProjectileBoneIndex>
     <IsDefensiveSiegeWeapon>true</IsDefensiveSiegeWeapon>
     <IsAttackerSiegeWeapon>true</IsAttackerSiegeWeapon>
+    <MissionShotEffects>
+      <FireSoundId>mortar_shot_1</FireSoundId>
+      <FireSoundId>mortar_shot_2</FireSoundId>
+      <MuzzleEffectName>psys_cannon_shot</MuzzleEffectName>
+    </MissionShotEffects>
   </Cannon>
 </Cannons>
 ```
 
 `IsDefensiveSiegeWeapon` and `IsAttackerSiegeWeapon` are required in 1.0.0. They control whether the cannon is offered to defenders, attackers, or both during siege deployment.
 
-All properties are required. If a property is missing, empty, or invalid, the cannon definition is skipped during startup.
+All properties are required except `MissionShotEffects`. If a property is missing, empty, or invalid, the cannon definition is skipped during startup.
 
 | Property | Type | Description |
 |---|---|---|
@@ -91,6 +96,7 @@ All properties are required. If a property is missing, empty, or invalid, the ca
 | `CampaignMapProjectileBoneIndex` | int | Non-negative bone index on the campaign map siege engine prefab where the projectile should originate. Returned as an `sbyte` from `GetSiegeEngineMapProjectileBoneIndex(...)`. |
 | `IsDefensiveSiegeWeapon` | bool | When `true`, the cannon is added to `GetAvailableDefenderSiegeEngines(...)` and can be selected by defenders on the campaign map. |
 | `IsAttackerSiegeWeapon` | bool | When `true`, the cannon is added to `GetAvailableAttackerRangedSiegeEngines(...)` and can be selected by attackers on the campaign map. |
+| `MissionShotEffects` | element, optional | What the cannon plays each time it fires in a mission: one or more `FireSoundId` (module sound event ids, one picked at random per shot) and an optional `MuzzleEffectName` (particle effect burst at the muzzle). Read by the `CannonFireEffects` script, see [Cannon effects on another siege weapon](#4-cannon-effects-on-another-siege-weapon). The cannon prefabs themselves still take their sounds from their own script fields. |
 
 Register the referenced sound as a one-shot module sound. For example:
 
@@ -157,13 +163,13 @@ The generated preview holder is marked `DontSaveToScene`; it is a scene-editor a
 
 ### 4. Cannon effects on another siege weapon
 
-A gun built on a ranged siege weapon script that is not an `ArtilleryRangedSiegeWeapon` (a native `Ballista`, or a DLC script such as the War Sails `ShipBallista`) still fires with that script's own sound and no smoke. Add the `CannonFireEffects` script to the same entity, next to the weapon's script, to make it fire like a cannon:
+A gun built on a ranged siege weapon script that is not an `ArtilleryRangedSiegeWeapon` (a native `Ballista`, or a DLC script such as the War Sails `ShipBallista`) still fires with that script's own sound and no smoke. Add the `CannonFireEffects` script to the same entity, next to the weapon's script, to make it fire like one of the cannons in `cannons.xml`:
 
 | Field | Default | Description |
 |---|---|---|
-| `FireSoundID` | `"mortar_shot_1"` | Primary fire sound event ID. Replaces the weapon's own fire sound |
-| `FireSoundID2` | `"mortar_shot_2"` | Secondary fire sound event ID. Each shot plays one of the two at random |
-| `CannonShotExplosionEffect` | — | Particle effect burst at the child entity tagged `projectile` on each shot |
+| `CannonId` | — | `Id` of the cannon whose `MissionShotEffects` to use |
+
+Each shot plays one of that cannon's `FireSoundId` sounds in place of the weapon's own fire sound, and bursts its `MuzzleEffectName` at the child entity tagged `projectile`. A cannon id that is unknown or has no `MissionShotEffects` logs a warning and leaves the weapon as it is.
 
 The script only needs a `RangedSiegeWeapon` on its entity, so this module takes no dependency on the DLC that owns the weapon script.
 

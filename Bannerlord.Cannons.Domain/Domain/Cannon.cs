@@ -15,5 +15,8 @@ public record Cannon(
     int CampaignMapProjectileBoneIndex,
     bool IsDefensiveSiegeWeapon,
     bool IsAttackerSiegeWeapon
-);
+)
+{
+    public ShotEffects? MissionShotEffects { get; init; }
+}
 }

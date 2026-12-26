@@ -97,7 +97,16 @@ namespace Bannerlord.Cannons.Domain
                 return false;
             }
 
+            if (cannon.MissionShotEffects != null && !HasFireSounds(cannon.MissionShotEffects))
+            {
+                _logger.LogWarning($"Cannon '{cannon.Id}' is invalid: MissionShotEffects needs at least one FireSoundId, and none may be empty. Cannon will be skipped.");
+                return false;
+            }
+
             return true;
         }
+
+        private static bool HasFireSounds(ShotEffects shotEffects) =>
+            shotEffects.FireSoundIds.Count > 0 && shotEffects.FireSoundIds.All(fireSoundId => !string.IsNullOrWhiteSpace(fireSoundId));
     }
 }

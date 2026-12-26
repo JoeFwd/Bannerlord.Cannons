@@ -25,6 +25,14 @@
       <xs:element name="CampaignMapProjectileBoneIndex" type="xs:int"/>
       <xs:element name="IsDefensiveSiegeWeapon" type="xs:boolean"/>
       <xs:element name="IsAttackerSiegeWeapon" type="xs:boolean"/>
+      <xs:element name="MissionShotEffects" type="MissionShotEffectsType" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="MissionShotEffectsType">
+    <xs:sequence>
+      <xs:element name="FireSoundId" type="xs:string" maxOccurs="unbounded"/>
+      <xs:element name="MuzzleEffectName" type="xs:string" minOccurs="0"/>
     </xs:sequence>
   </xs:complexType>
 

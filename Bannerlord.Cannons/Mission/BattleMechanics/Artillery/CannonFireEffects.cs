@@ -1,6 +1,9 @@
 using System.Linq;
 using System.Reflection;
 using Bannerlord.Cannons.BattleMechanics.Artillery.Components;
+using Bannerlord.Cannons.DI;
+using Bannerlord.Cannons.Infrastructure.Registry;
+using Microsoft.Extensions.Logging;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.MountAndBlade;
@@ -8,9 +11,9 @@ using TaleWorlds.MountAndBlade;
 namespace Bannerlord.Cannons.BattleMechanics.Artillery
 {
     /// <summary>
-    /// Makes another ranged siege weapon fire like a cannon. Put it on the entity that holds the weapon's own
-    /// script, such as a native ballista or a DLC ship ballista. Each shot then plays a cannon report in place
-    /// of the weapon's own fire sound, and bursts smoke at the muzzle.
+    /// Makes another ranged siege weapon fire like a cannon from cannons.xml. Put it on the entity that holds the
+    /// weapon's own script, such as a native ballista or a DLC ship ballista, and name the cannon. Each shot then
+    /// plays one of that cannon's fire sounds in place of the weapon's own, and bursts its smoke at the muzzle.
     /// </summary>
     public class CannonFireEffects : ScriptComponentBehavior
     {
@@ -18,13 +21,12 @@ namespace Bannerlord.Cannons.BattleMechanics.Artillery
         private static readonly FieldInfo? FireSoundIndexField =
             typeof(RangedSiegeWeapon).GetField("FireSoundIndex", BindingFlags.NonPublic | BindingFlags.Instance);
 
-        public string FireSoundID = "mortar_shot_1";
-        public string FireSoundID2 = "mortar_shot_2";
-        public string CannonShotExplosionEffect = "";
+        public string CannonId = "";
 
         private readonly ShotDetector _shotDetector = new();
         private RangedSiegeWeapon? _weapon;
         private int[] _fireSoundIndices = new int[0];
+        private string _muzzleEffectName = "";
         private bool _isInitialised;
 
         public override TickRequirement GetTickRequirement() => TickRequirement.Tick | base.GetTickRequirement();
@@ -50,11 +52,22 @@ namespace Bannerlord.Cannons.BattleMechanics.Artillery
         {
             _isInitialised = true;
             _weapon = GameEntity.GetFirstScriptOfType<RangedSiegeWeapon>();
-            _fireSoundIndices = new[] { FireSoundID, FireSoundID2 }
-                .Where(soundId => !string.IsNullOrEmpty(soundId))
+            var shotEffects = CannonsRuntimeServices.GetRequiredService<ICannonRegistry>().GetCannon(CannonId)?.MissionShotEffects;
+
+            if (shotEffects == null)
+            {
+                CannonsRuntimeServices.GetRequiredService<ILoggerFactory>().CreateLogger<CannonFireEffects>().LogWarning(
+                    "Cannon '{CannonId}' has no MissionShotEffects in cannons.xml: '{Entity}' keeps its own fire sound.",
+                    CannonId,
+                    GameEntity.Name);
+                return;
+            }
+
+            _fireSoundIndices = shotEffects.FireSoundIds
                 .Select(SoundEvent.GetEventIdFromString)
                 .Where(soundIndex => soundIndex >= 0)
                 .ToArray();
+            _muzzleEffectName = shotEffects.MuzzleEffectName;
 
             SetNextFireSound();
         }
@@ -72,7 +85,7 @@ namespace Bannerlord.Cannons.BattleMechanics.Artillery
 
         private void PlayMuzzleSmoke()
         {
-            if (string.IsNullOrEmpty(CannonShotExplosionEffect))
+            if (string.IsNullOrEmpty(_muzzleEffectName))
             {
                 return;
             }
@@ -85,9 +98,9 @@ namespace Bannerlord.Cannons.BattleMechanics.Artillery
             }
 
 #if IS_MULTIPLAYER_BUILD
-            Mission.Current.AddParticleSystemBurstByName(CannonShotExplosionEffect, muzzle.GetGlobalFrame(), true);
+            Mission.Current.AddParticleSystemBurstByName(_muzzleEffectName, muzzle.GetGlobalFrame(), true);
 #else
-            Mission.Current.AddParticleSystemBurstByName(CannonShotExplosionEffect, muzzle.GetGlobalFrame(), false);
+            Mission.Current.AddParticleSystemBurstByName(_muzzleEffectName, muzzle.GetGlobalFrame(), false);
 #endif
         }
     }
